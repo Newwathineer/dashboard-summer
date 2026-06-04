@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แดชบอร์ดสรุปงบประมาณและค่าใช้จ่ายโครงการภาคฤดูร้อน</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Sarabun & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700&family=Sarabun:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for beautiful UI */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-slate-800 bg-slate-50 min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-indigo-800 via-blue-700 to-indigo-900 text-white shadow-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="p-3 bg-white/10 rounded-xl backdrop-blur-md">
+                        <i class="fa-solid fa-chart-line text-2xl text-cyan-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">ระบบแดชบอร์ดสรุปงบประมาณและค่าใช้จ่าย</h1>
+                        <p class="text-xs sm:text-sm text-indigo-100 mt-1">โครงการนำนักศึกษาไปศึกษาภาคฤดูร้อน ณ มหาวิทยาลัย ในประเทศและต่างประเทศ</p>
+                    </div>
+                </div>
+                <!-- File Upload Box -->
+                <div class="flex items-center">
+                    <label for="csv-upload" class="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm cursor-pointer transition duration-150 ease-in-out border border-emerald-500/30">
+                        <i class="fa-solid fa-file-excel text-lg"></i>
+                        <span>อัพโหลดไฟล์ .CSV (ข้อมูลปี 2567-2568)</span>
+                        <input type="file" id="csv-upload" accept=".csv" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Filter Bar & Quick Stats Intro -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider block mb-1">ตัวเลือกปีการศึกษา</span>
+                <div class="flex items-center gap-3">
+                    <label for="year-selector" class="text-sm font-semibold text-slate-600 whitespace-nowrap">เลือกปีการศึกษา:</label>
+                    <div class="relative">
+                        <select id="year-selector" class="appearance-none pl-4 pr-10 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-sm sm:text-base rounded-xl border-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition">
+                            <!-- จะอัพเดทโดย JS -->
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-indigo-600">
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-left sm:text-right">
+                <span id="data-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                    ใช้ข้อมูลโครงการในระบบ (Default Data)
+                </span>
+                <p class="text-xs text-slate-400 mt-1.5 font-mono" id="records-count">ประมวลผลทั้งหมด 0 รายการ</p>
+            </div>
+        </div>
+
+        <!-- KPI Summary Cards (Section 2) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            
+            <!-- Card 1: Total Budget -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-start justify-between relative overflow-hidden group hover:shadow-md transition duration-300">
+                <div class="space-y-2 z-10">
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider" id="kpi-budget-label">งบประมาณที่ตั้งไว้ทั้งหมด</p>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800" id="kpi-budget">0.00</h3>
+                    <p class="text-xs text-slate-400">บาท (THB)</p>
+                </div>
+                <div class="p-4 bg-blue-50 text-blue-600 rounded-xl group-hover:scale-110 transition duration-300 z-10">
+                    <i class="fa-solid fa-wallet text-xl sm:text-2xl"></i>
+                </div>
+                <div class="absolute -right-5 -bottom-5 w-24 h-24 bg-blue-50/40 rounded-full blur-xl pointer-events-none"></div>
+            </div>
+
+            <!-- Card 2: Total Expenses -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-start justify-between relative overflow-hidden group hover:shadow-md transition duration-300">
+                <div class="space-y-2 z-10">
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ค่าใช้จ่ายรวมทั้งหมด</p>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-rose-600" id="kpi-expenses">0.00</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span class="inline-block w-20 bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <span class="block bg-rose-500 h-full rounded-full" id="kpi-expense-ratio-bar" style="width: 0%"></span>
+                        </span>
+                        <span class="text-xs font-bold text-rose-600" id="kpi-expense-ratio">0%</span>
+                    </div>
+                </div>
+                <div class="p-4 bg-rose-50 text-rose-600 rounded-xl group-hover:scale-110 transition duration-300 z-10">
+                    <i class="fa-solid fa-credit-card text-xl sm:text-2xl"></i>
+                </div>
+                <div class="absolute -right-5 -bottom-5 w-24 h-24 bg-rose-50/40 rounded-full blur-xl pointer-events-none"></div>
+            </div>
+
+            <!-- Card 3: Remaining Balance -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-start justify-between relative overflow-hidden group hover:shadow-md transition duration-300">
+                <div class="space-y-2 z-10">
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">จำนวนเงินคงเหลือ</p>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-600" id="kpi-balance">0.00</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span class="inline-block w-20 bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                            <span class="block bg-emerald-500 h-full rounded-full" id="kpi-balance-ratio-bar" style="width: 0%"></span>
+                        </span>
+                        <span class="text-xs font-bold text-emerald-600" id="kpi-balance-ratio">0%</span>
+                    </div>
+                </div>
+                <div class="p-4 bg-emerald-50 text-emerald-600 rounded-xl group-hover:scale-110 transition duration-300 z-10">
+                    <i class="fa-solid fa-piggy-bank text-xl sm:text-2xl"></i>
+                </div>
+                <div class="absolute -right-5 -bottom-5 w-24 h-24 bg-emerald-50/40 rounded-full blur-xl pointer-events-none"></div>
+            </div>
+
+            <!-- Card 4: Total Students -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex items-start justify-between relative overflow-hidden group hover:shadow-md transition duration-300">
+                <div class="space-y-2 z-10">
+                    <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">จำนวนนักศึกษารวม</p>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-indigo-600" id="kpi-students">0</h3>
+                    <p class="text-xs text-slate-400">คน (Students)</p>
+                </div>
+                <div class="p-4 bg-indigo-50 text-indigo-600 rounded-xl group-hover:scale-110 transition duration-300 z-10">
+                    <i class="fa-solid fa-user-graduate text-xl sm:text-2xl"></i>
+                </div>
+                <div class="absolute -right-5 -bottom-5 w-24 h-24 bg-indigo-50/40 rounded-full blur-xl pointer-events-none"></div>
+            </div>
+
+        </div>
+
+        <!-- Charts Grid (Section 3 & 4) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Pie Chart: Cost Categories Ratio (Section 3) -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-5 flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-pie text-indigo-600 text-lg"></i>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-800">สัดส่วนประเภทรายการค่าใช้จ่าย</h2>
+                    </div>
+                    <span class="text-xs text-slate-400" id="pie-subtitle">ภาพรวมทุกมหาวิทยาลัย</span>
+                </div>
+                <!-- Chart Wrapper with Fixed Height -->
+                <div class="relative flex-grow flex items-center justify-center min-h-[300px]">
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Bar Chart: Average expense per student by Uni (Section 4) -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-7 flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-column text-indigo-600 text-lg"></i>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-800">ค่าใช้จ่ายเฉลี่ยต่อนักศึกษา 1 คน แยกตามมหาวิทยาลัย</h2>
+                    </div>
+                    <span class="text-xs text-slate-400">บาท / คน</span>
+                </div>
+                <!-- Chart Wrapper -->
+                <div class="relative flex-grow min-h-[300px]">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Detailed Table Section (Section 5 - Expanded Expenses Columns) -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
+            
+            <!-- Table Header Bar -->
+            <div class="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-50/50">
+                <div class="space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-table-list text-indigo-600 text-lg"></i>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-800">รายละเอียดงบประมาณและรายการค่าใช้จ่ายทั้งหมดของทุกมหาวิทยาลัย</h2>
+                    </div>
+                    <p class="text-xs text-slate-500">ตารางแสดงสถิติรายจ่ายแยกย่อยทุกประเภทอย่างละเอียดเพื่อความสะดวกในการเปรียบเทียบเชิงลึก</p>
+                </div>
+                
+                <!-- Table Search -->
+                <div class="relative max-w-xs w-full">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" id="table-search" placeholder="ค้นหามหาวิทยาลัย / สาขา..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white transition">
+                </div>
+            </div>
+
+            <!-- Scrollable Table Wrapper -->
+            <div class="overflow-x-auto w-full">
+                <table class="w-full text-xs text-left border-collapse min-w-[1300px]">
+                    <thead>
+                        <!-- Category Header Row -->
+                        <tr class="bg-slate-800 text-white text-[11px] font-bold uppercase tracking-wider text-center">
+                            <th colspan="5" class="py-2 px-3 border-r border-slate-700 bg-slate-800">ข้อมูลเบื้องต้นโครงการ</th>
+                            <th colspan="6" class="py-2 px-3 border-r border-slate-700 bg-indigo-900">รายการค่าใช้จ่ายจริงแต่ละประเภท (บาท)</th>
+                            <th colspan="3" class="py-2 px-3 bg-slate-900">สรุปภาพรวมงบประมาณ (บาท)</th>
+                        </tr>
+                        <!-- Sub Column Header Row -->
+                        <tr class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-center border-b border-slate-200">
+                            <!-- Basic Info -->
+                            <th class="py-3 px-4 text-left border-r border-slate-200 w-24">ปีการศึกษา</th>
+                            <th class="py-3 px-4 text-left border-r border-slate-200 w-64">มหาวิทยาลัย / สถาบัน</th>
+                            <th class="py-3 px-2 border-r border-slate-200 w-24">สาขาวิชา</th>
+                            <th class="py-3 px-2 border-r border-slate-200 w-24">นักศึกษา (คน)</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-32 bg-amber-50 text-amber-950 font-bold">งบที่ตั้งไว้</th>
+                            
+                            <!-- Detailed Expense Items (6 Items) -->
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-28">1. ค่า มหาวิทยาลัย</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-28">2. ค่าตั๋วเครื่องบิน</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-28">3. ค่าวีซ่า/Re-entry</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-28">4. อ.ไปส่ง</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-28">5. อ.ไปรับ</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-28">6. ค่าของที่ระลึก</th>
+                            
+                            <!-- Overall Budgets -->
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-32 bg-rose-50 text-rose-950 font-bold">รวมจ่ายจริง</th>
+                            <th class="py-3 px-3 border-r border-slate-200 text-right w-32 bg-indigo-50 text-indigo-950 font-bold">เฉลี่ยต่อคน</th>
+                            <th class="py-3 px-3 text-right w-32 bg-emerald-50 text-emerald-950 font-bold">ยอดคงเหลือ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-200 text-slate-700">
+                        <!-- แถวข้อมูลจะถูกเขียนเข้ามาแบบไดนามิก -->
+                    </tbody>
+                    <!-- Table Footer Row (Sums / Averages) -->
+                    <tfoot id="table-foot" class="bg-slate-100 font-bold text-slate-800 border-t border-slate-300">
+                        <!-- แถวผลรวมทั้งหมดจะถูกเขียนเข้ามาแบบไดนามิก -->
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Table empty state fallback -->
+            <div id="no-data-alert" class="hidden p-12 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mb-3">
+                    <i class="fa-solid fa-folder-open text-xl"></i>
+                </div>
+                <h3 class="font-bold text-slate-700 text-base">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</h3>
+                <p class="text-xs text-slate-400 mt-1">ลองเปลี่ยนคำค้นหา หรือตรวจสอบการเลือกปีการศึกษาอีกครั้ง</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Alert Toast Box for File Actions -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-slate-900 text-white text-sm rounded-xl shadow-lg transform translate-y-20 opacity-0 transition duration-300">
+        <i class="fa-solid fa-info-circle text-sky-400" id="toast-icon"></i>
+        <span id="toast-message">ข้อความแจ้งเตือน</span>
+    </div>
+
+    <!-- Footer Page -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-[1600px] mx-auto px-4 text-center text-xs text-slate-400">
+            <p>© 2026 ระบบประมวลผลโครงการศึกษาภาคฤดูร้อนต่างประเทศ - ออกแบบและพัฒนาเพื่อรายงานทางการเงินที่มีประสิทธิภาพสูงสุด</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // 1. Initial Dataset (แก้ไขปีการศึกษาให้ถูกต้องเป็นปี 2567 และ 2568 ตามจริงในไฟล์)
+        const defaultRawData = [
+            // ปีการศึกษา 2567
+            {
+                year: "2567",
+                university: "Hefei University of Technology",
+                branch: "IB & CNS",
+                students: 63,
+                budget: 3058500.00,
+                univExpense: 936402.30,
+                airfareExpense: 1108945.76,
+                visaExpense: 92295.00,
+                teacherOutgoing: 52025.93,
+                teacherIncoming: 35204.62,
+                souvenirExpense: 1150.25,
+                totalExpense: 2226023.86,
+                balance: 832476.14
+            },
+            {
+                year: "2567",
+                university: "Chengdu University",
+                branch: "IB & CNS",
+                students: 58,
+                budget: 1840000.00,
+                univExpense: 183569.70,
+                airfareExpense: 1073509.84,
+                visaExpense: 84970.00,
+                teacherOutgoing: 52479.79,
+                teacherIncoming: 37017.58,
+                souvenirExpense: 1150.25,
+                totalExpense: 1432697.16,
+                balance: 407302.84
+            },
+            {
+                year: "2567",
+                university: "South China University of Technology (SCUT)",
+                branch: "IB & CNS",
+                students: 79,
+                budget: 3605000.00,
+                univExpense: 1108685.10,
+                airfareExpense: 1465783.14,
+                visaExpense: 115805.00,
+                teacherOutgoing: 60324.60,
+                teacherIncoming: 37108.42,
+                souvenirExpense: 1150.25,
+                totalExpense: 2788856.51,
+                balance: 816143.49
+            },
+            {
+                year: "2567",
+                university: "Yeungnam University, Republic of Korea",
+                branch: "KRS",
+                students: 17,
+                budget: 1877200.00,
+                univExpense: 854338.00,
+                airfareExpense: 366170.00,
+                visaExpense: 3430.62,
+                teacherOutgoing: 39784.20,
+                teacherIncoming: 29845.00,
+                souvenirExpense: 1150.25,
+                totalExpense: 1294718.07,
+                balance: 582481.93
+            },
+            {
+                year: "2567",
+                university: "Universitas Islam Malang",
+                branch: "ไทยศึกษา",
+                students: 13,
+                budget: 520000.00,
+                univExpense: 0.00,
+                airfareExpense: 236139.85,
+                visaExpense: 0.00,
+                teacherOutgoing: 31881.32,
+                teacherIncoming: 33307.71,
+                souvenirExpense: 1150.25,
+                totalExpense: 302479.13,
+                balance: 217520.87
+            },
+            // ปีการศึกษา 2568 (อัปเดตข้อมูลจริงตามคำสั่งและคำนวณงบประมาณสุทธิ)
+            {
+                year: "2568",
+                university: "Chengdu University",
+                branch: "IB & CNS",
+                students: 61,
+                budget: 2024000.00,
+                univExpense: 484950.00,
+                airfareExpense: 941640.00,
+                visaExpense: 82940.00,
+                teacherOutgoing: 51510.53,
+                teacherIncoming: 28150.00,
+                souvenirExpense: 0.00,
+                totalExpense: 1589190.53,
+                balance: 434809.47
+            },
+            {
+                year: "2568",
+                university: "South China University of Technology",
+                branch: "IB & CNS",
+                students: 58,
+                budget: 2792200.00,
+                univExpense: 935621.25,
+                airfareExpense: 600300.00,
+                visaExpense: 72930.00,
+                teacherOutgoing: 41668.00,
+                teacherIncoming: 21665.00,
+                souvenirExpense: 0.00,
+                totalExpense: 1672184.25,
+                balance: 1120015.75
+            },
+            {
+                year: "2568",
+                university: "Yeungnam University, Republic of Korea",
+                branch: "KRS",
+                students: 9,
+                budget: 1040820.00,
+                univExpense: 854338.00,
+                airfareExpense: 114750.00,
+                visaExpense: 2362.92,
+                teacherOutgoing: 19247.50,
+                teacherIncoming: 0.00,
+                souvenirExpense: 0.00,
+                totalExpense: 990698.42,
+                balance: 50121.58
+            },
+            {
+                year: "2568",
+                university: "มหาวิทยาลัยบูรพา",
+                branch: "ไทยศึกษา",
+                students: 9,
+                budget: 320100.00,
+                univExpense: 243000.00,
+                airfareExpense: 40500.00,
+                visaExpense: 0.00,
+                teacherOutgoing: 9260.00,
+                teacherIncoming: 0.00,
+                souvenirExpense: 0.00,
+                totalExpense: 292760.00,
+                balance: 27340.00
+            }
+        ];
+
+        // State variables
+        let appData = [...defaultRawData];
+        let currentYear = "all"; // เปลี่ยนค่าเริ่มต้นเป็น "all" เพื่อแสดงผลรวมทั้งหมดทันที
+        let pieChartInstance = null;
+        let barChartInstance = null;
+
+        // On Window Load
+        window.onload = function() {
+            initializeDashboard();
+            setupEventListeners();
+        }
+
+        // Initialize dashboard state
+        function initializeDashboard() {
+            updateYearSelector();
+            updateDashboard();
+        }
+
+        // Update the Academic Year selector based on available data
+        function updateYearSelector() {
+            const selector = document.getElementById('year-selector');
+            const yearsSet = new Set(appData.map(item => item.year));
+            const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a)); // Sort desc
+            
+            // เก็บตัวเลือกเดิมไว้
+            const prevSelected = selector.value || "all";
+            selector.innerHTML = '';
+            
+            // เพิ่มตัวเลือก "ทั้งหมด" (All Years) ไว้บนสุด
+            const optAll = document.createElement('option');
+            optAll.value = "all";
+            optAll.textContent = "แสดงทั้งหมด (2567 - 2568)";
+            selector.appendChild(optAll);
+
+            sortedYears.forEach(year => {
+                const opt = document.createElement('option');
+                opt.value = year;
+                opt.textContent = `พ.ศ. ${year}`;
+                selector.appendChild(opt);
+            });
+
+            // ตรวจสอบความถูกต้องของตัวเลือก
+            if (prevSelected === "all" || sortedYears.includes(prevSelected)) {
+                selector.value = prevSelected;
+            } else {
+                selector.value = "all";
+            }
+            currentYear = selector.value;
+        }
+
+        // Setup DOM event listeners
+        function setupEventListeners() {
+            // Year selection changed
+            document.getElementById('year-selector').addEventListener('change', function(e) {
+                currentYear = e.target.value;
+                updateDashboard();
+            });
+
+            // Table search filter
+            document.getElementById('table-search').addEventListener('input', function() {
+                renderTable();
+            });
+
+            // File Upload Listener
+            document.getElementById('csv-upload').addEventListener('change', handleFileUpload);
+        }
+
+        // Update all components in the dashboard
+        function updateDashboard() {
+            // กรองข้อมูลตามปีการศึกษาที่เลือก (รองรับกรณี 'all' เพื่อดึงข้อมูลทุกปี)
+            const filteredData = currentYear === "all" 
+                ? [...appData] 
+                : appData.filter(item => item.year === currentYear);
+
+            const budgetLabel = document.getElementById('kpi-budget-label');
+            if (currentYear === "2568") {
+                budgetLabel.textContent = "งบประมาณที่ตั้งไว้ทั้งหมด (ปีงบฯ 69)";
+            } else if (currentYear === "2567") {
+                budgetLabel.textContent = "งบประมาณที่ตั้งไว้ทั้งหมด (ปีงบฯ 68)";
+            } else {
+                budgetLabel.textContent = "งบประมาณที่ตั้งไว้ทั้งหมด (ปีงบฯ 68-69)";
+            }
+
+            // อัปเดตคำอธิบายจำนวนรายการและปีที่แสดงผล
+            if (currentYear === "all") {
+                document.getElementById('records-count').textContent = `ประมวลผลทั้งหมด ${filteredData.length} รายการ (ทุกปีการศึกษา)`;
+                document.getElementById('pie-subtitle').textContent = "สัดส่วนภาพรวมทุกปีการศึกษา";
+            } else {
+                document.getElementById('records-count').textContent = `ประมวลผลทั้งหมด ${filteredData.length} รายการ (ปี ${currentYear})`;
+                document.getElementById('pie-subtitle').textContent = `สัดส่วนของปีการศึกษา พ.ศ. ${currentYear}`;
+            }
+
+            // คำนวณภาพรวมข้อมูลทางการเงิน
+            let totalBudget = 0;
+            let totalExpense = 0;
+            let totalBalance = 0;
+            let totalStudents = 0;
+
+            filteredData.forEach(item => {
+                totalBudget += item.budget;
+                totalExpense += item.totalExpense;
+                totalBalance += item.balance;
+                totalStudents += item.students;
+            });
+
+            // อัปเดตค่าไปยัง KPI cards UI
+            document.getElementById('kpi-budget').textContent = formatCurrency(totalBudget);
+            document.getElementById('kpi-expenses').textContent = formatCurrency(totalExpense);
+            document.getElementById('kpi-balance').textContent = formatCurrency(totalBalance);
+            document.getElementById('kpi-students').textContent = totalStudents.toLocaleString();
+
+            // คำนวณสัดส่วนเปอร์เซ็นต์งบประมาณ
+            const expenseRatio = totalBudget > 0 ? (totalExpense / totalBudget) * 100 : 0;
+            const balanceRatio = totalBudget > 0 ? (totalBalance / totalBudget) * 100 : 0;
+
+            document.getElementById('kpi-expense-ratio').textContent = `${expenseRatio.toFixed(1)}%`;
+            document.getElementById('kpi-expense-ratio-bar').style.width = `${Math.min(expenseRatio, 100)}%`;
+            
+            document.getElementById('kpi-balance-ratio').textContent = `${balanceRatio.toFixed(1)}%`;
+            document.getElementById('kpi-balance-ratio-bar').style.width = `${Math.min(balanceRatio, 100)}%`;
+
+            // วาดแผนภูมิรูปวงกลมและแผนภูมิแท่งใหม่
+            drawPieChart(filteredData);
+            drawBarChart(filteredData);
+
+            // วาดตารางแจกแจงงบประมาณ
+            renderTable();
+        }
+
+        // Render Table Rows with live filtering
+        function renderTable() {
+            const query = document.getElementById('table-search').value.toLowerCase().trim();
+            const tableBody = document.getElementById('table-body');
+            const tableFoot = document.getElementById('table-foot');
+            const noDataAlert = document.getElementById('no-data-alert');
+            
+            // กรองข้อมูลตารางตามปีที่เลือก
+            let dataToRender = currentYear === "all"
+                ? [...appData]
+                : appData.filter(item => item.year === currentYear);
+            
+            // กรองตามการค้นหาในกล่อง Search (ค้นหามหาวิทยาลัย / สาขาวิชา / ปี)
+            if (query !== "") {
+                dataToRender = dataToRender.filter(item => 
+                    item.university.toLowerCase().includes(query) || 
+                    item.branch.toLowerCase().includes(query) ||
+                    item.year.includes(query)
+                );
+            }
+
+            // จัดเรียงข้อมูลตามปีการศึกษาล่าสุดขึ้นก่อน และตามด้วยชื่อสถาบัน
+            dataToRender.sort((a, b) => {
+                if (b.year !== a.year) {
+                    return b.year.localeCompare(a.year);
+                }
+                return a.university.localeCompare(b.university);
+            });
+
+            tableBody.innerHTML = '';
+            tableFoot.innerHTML = '';
+
+            if (dataToRender.length === 0) {
+                noDataAlert.classList.remove('hidden');
+                return;
+            } else {
+                noDataAlert.classList.add('hidden');
+            }
+
+            // ตัวแปรสะสมผลยอดรวมใน Footer
+            let sumStudents = 0;
+            let sumBudget = 0;
+            let sumUniv = 0;
+            let sumAir = 0;
+            let sumVisa = 0;
+            let sumTeachOut = 0;
+            let sumTeachIn = 0;
+            let sumSouvenir = 0;
+            let sumTotalExp = 0;
+            let sumBalance = 0;
+
+            dataToRender.forEach((item, index) => {
+                const avgPerPerson = item.students > 0 ? item.totalExpense / item.students : 0;
+                
+                // คำนวณยอดสะสม
+                sumStudents += item.students;
+                sumBudget += item.budget;
+                sumUniv += item.univExpense;
+                sumAir += item.airfareExpense;
+                sumVisa += item.visaExpense;
+                sumTeachOut += item.teacherOutgoing;
+                sumTeachIn += item.teacherIncoming;
+                sumSouvenir += item.souvenirExpense;
+                sumTotalExp += item.totalExpense;
+                sumBalance += item.balance;
+
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-slate-100/80 transition duration-150 text-[11px] sm:text-xs ${index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`;
+                
+                tr.innerHTML = `
+                    <td class="py-3 px-4 border-r border-slate-200 font-bold text-slate-500 text-center">
+                        <span class="px-2 py-1 rounded bg-slate-100 border border-slate-200">${item.year}</span>
+                    </td>
+                    <td class="py-3 px-4 border-r border-slate-200">
+                        <div class="font-bold text-slate-900 text-sm">${item.university}</div>
+                    </td>
+                    <td class="py-3 px-2 border-r border-slate-200 text-center font-semibold text-slate-600">${item.branch}</td>
+                    <td class="py-3 px-2 border-r border-slate-200 text-center font-bold text-slate-800">${item.students.toLocaleString()}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right font-semibold bg-amber-50/40 text-slate-800">${formatCurrency(item.budget)}</td>
+                    
+                    <!-- ส่วนค่าใช้จ่ายจริงย่อย -->
+                    <td class="py-3 px-3 border-r border-slate-200 text-right text-slate-600">${formatCurrency(item.univExpense)}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right text-slate-600">${formatCurrency(item.airfareExpense)}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right text-slate-600">${formatCurrency(item.visaExpense)}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right text-slate-600">${formatCurrency(item.teacherOutgoing)}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right text-slate-600">${formatCurrency(item.teacherIncoming)}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right text-slate-600">${formatCurrency(item.souvenirExpense)}</td>
+                    
+                    <!-- ส่วนสรุป -->
+                    <td class="py-3 px-3 border-r border-slate-200 text-right font-bold bg-rose-50/40 text-rose-700">${formatCurrency(item.totalExpense)}</td>
+                    <td class="py-3 px-3 border-r border-slate-200 text-right font-bold bg-indigo-50/40 text-indigo-700">${formatCurrency(avgPerPerson)}</td>
+                    <td class="py-3 px-3 text-right font-bold bg-emerald-50/40 text-emerald-700">${formatCurrency(item.balance)}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // สถิติค่าเฉลี่ยสุทธิทั้งหมด
+            const totalAvgPerPerson = sumStudents > 0 ? (sumTotalExp / sumStudents) : 0;
+
+            // แสดงแถวสรุปยอดเงินและงบรวมใน Footer ตาราง
+            const tfootRow = document.createElement('tr');
+            tfootRow.className = "bg-slate-200/80 border-t-2 border-slate-300 text-[11px] sm:text-xs";
+            tfootRow.innerHTML = `
+                <td class="py-3 px-4 border-r border-slate-300 text-center font-extrabold text-slate-900">-</td>
+                <td class="py-3 px-4 border-r border-slate-300 text-left font-extrabold text-slate-900">ยอดรวม / ผลรวมทั้งหมด</td>
+                <td class="py-3 px-2 border-r border-slate-300 text-center font-extrabold text-slate-900">-</td>
+                <td class="py-3 px-2 border-r border-slate-300 text-center font-extrabold text-slate-950">${sumStudents.toLocaleString()}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right font-extrabold bg-amber-100 text-amber-950">${formatCurrency(sumBudget)}</td>
+                
+                <!-- ยอดรวมจำแนกย่อย -->
+                <td class="py-3 px-3 border-r border-slate-300 text-right text-slate-800 font-bold">${formatCurrency(sumUniv)}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right text-slate-800 font-bold">${formatCurrency(sumAir)}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right text-slate-800 font-bold">${formatCurrency(sumVisa)}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right text-slate-800 font-bold">${formatCurrency(sumTeachOut)}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right text-slate-800 font-bold">${formatCurrency(sumTeachIn)}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right text-slate-800 font-bold">${formatCurrency(sumSouvenir)}</td>
+                
+                <!-- ผลรวมภาพรวม -->
+                <td class="py-3 px-3 border-r border-slate-300 text-right font-extrabold bg-rose-100 text-rose-950">${formatCurrency(sumTotalExp)}</td>
+                <td class="py-3 px-3 border-r border-slate-300 text-right font-extrabold bg-indigo-100 text-indigo-950">${formatCurrency(totalAvgPerPerson)}</td>
+                <td class="py-3 px-3 text-right font-extrabold bg-emerald-100 text-emerald-955">${formatCurrency(sumBalance)}</td>
+            `;
+            tableFoot.appendChild(tfootRow);
+        }
+
+        // Draw Pie Chart (Section 3)
+        function drawPieChart(data) {
+            // สรุปสถิติค่าใช้จ่ายประเภทต่าง ๆ รวมกัน
+            let uExp = 0, airExp = 0, visaExp = 0, tDrop = 0, tPick = 0, souvenir = 0;
+            data.forEach(item => {
+                uExp += item.univExpense;
+                airExp += item.airfareExpense;
+                visaExp += item.visaExpense;
+                tDrop += item.teacherOutgoing;
+                tPick += item.teacherIncoming;
+                souvenir += item.souvenirExpense;
+            });
+
+            const labels = [
+                'ค่าใช้จ่ายให้แก่มหาวิทยาลัย',
+                'ค่าตั๋วเครื่องบิน นักศึกษา',
+                'ค่าวีซ่า/Re-entry/ค่าธรรมเนียม',
+                'ค่าเดินทาง อาจารย์ ไปส่ง',
+                'ค่าเดินทาง อาจารย์ ไปรับ',
+                'ค่าของที่ระลึก/ค่าวัสดุ'
+            ];
+            const dataValues = [uExp, airExp, visaExp, tDrop, tPick, souvenir];
+
+            if (pieChartInstance) {
+                pieChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            pieChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.85)',  // Indigo
+                            'rgba(244, 63, 94, 0.85)',   // Rose
+                            'rgba(16, 185, 129, 0.85)',  // Emerald
+                            'rgba(245, 158, 11, 0.85)',  // Amber
+                            'rgba(14, 165, 233, 0.85)',  // Sky
+                            'rgba(139, 92, 246, 0.85)'   // Violet
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: 'Sarabun',
+                                    size: 11
+                                },
+                                boxWidth: 12,
+                                padding: 12
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.raw || 0;
+                                    const sum = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percent = sum > 0 ? ((val / sum) * 100).toFixed(1) : 0;
+                                    return ` ${context.label}: ${val.toLocaleString('th-TH', {minimumFractionDigits: 2})} บาท (${percent}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        // Draw Bar Chart: Average per student (Section 4)
+        function drawBarChart(data) {
+            // แสดงข้อมูลรวมในกรณีที่มีการซ้ำชื่อสถาบันกันข้ามปีการศึกษา (จับคู่ระบุปีและชื่อเพื่อความโปร่งใส)
+            const labels = data.map(item => `${item.university} (${item.year})`);
+            const averages = data.map(item => item.students > 0 ? (item.totalExpense / item.students) : 0);
+
+            if (barChartInstance) {
+                barChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('barChart').getContext('2d');
+            barChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'ค่าเฉลี่ยต่อนักศึกษา 1 คน (บาท)',
+                        data: averages,
+                        backgroundColor: 'rgba(79, 70, 229, 0.8)', // Indigo-600
+                        hoverBackgroundColor: 'rgba(79, 70, 229, 1)',
+                        borderRadius: 8,
+                        maxBarThickness: 45
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: {
+                                    family: 'Sarabun',
+                                    size: 10
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: {
+                                    family: 'Sarabun',
+                                    size: 10
+                                },
+                                callback: function(value) {
+                                    return value.toLocaleString() + ' บ.';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `เฉลี่ย: ${context.raw.toLocaleString('th-TH', {maximumFractionDigits: 2})} บาท/คน`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // CSV File Uploader Parsing Logic
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                try {
+                    const parsedData = customParseCSV(text);
+                    if (parsedData.length === 0) {
+                        showToast("โครงสร้างไฟล์ไม่ถูกต้อง หรือไม่มีข้อมูลที่สามารถอ่านได้", "error");
+                        return;
+                    }
+                    
+                    // นำข้อมูลเข้าสู่ระบบแดชบอร์ด
+                    appData = parsedData;
+                    
+                    // เปลี่ยนสถานะของการนำเข้า
+                    const statusSpan = document.getElementById('data-status');
+                    statusSpan.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                        อัพโหลดข้อมูลสำเร็จแล้ว (Uploaded file data)
+                    `;
+                    statusSpan.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100";
+
+                    // รีเฟรชส่วนเลือกปีการศึกษาและแดชบอร์ด
+                    initializeDashboard();
+                    showToast(`นำเข้าข้อมูลจากไฟล์ "${file.name}" เรียบร้อยแล้ว`, "success");
+                } catch (err) {
+                    console.error(err);
+                    showToast("เกิดข้อผิดพลาดในการแปลไฟล์นี้ ตรวจสอบรูปแบบความถูกต้องอีกครั้ง", "error");
+                }
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        // Custom robust CSV Parser for Summer Budget Structure
+        function customParseCSV(text) {
+            let lines = [];
+            let row = [""];
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                let c = text[i];
+                let next = text[i+1];
+                if (c === '"') {
+                    if (inQuotes && next === '"') {
+                        row[row.length - 1] += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (c === ',' && !inQuotes) {
+                    row.push('');
+                } else if ((c === '\r' || c === '\n') && !inQuotes) {
+                    if (c === '\r' && next === '\n') { i++; }
+                    lines.push(row);
+                    row = [''];
+                } else {
+                    row[row.length - 1] += c;
+                }
+            }
+            if (row.length > 1 || row[0] !== '') {
+                lines.push(row);
+            }
+
+            if (lines.length < 2) return [];
+
+            const headers = lines[0].map(h => h.trim().toLowerCase());
+            
+            function findCol(keywords) {
+                return headers.findIndex(h => keywords.some(k => h.includes(k)));
+            }
+
+            const idxYear = findCol(["ปีการศึกษา", "year"]);
+            const idxUni = findCol(["มหาวิทยาลัย", "university", "uni"]);
+            const idxBranch = findCol(["สาขา", "branch", "department"]);
+            const idxStudents = findCol(["จำนวน นักศึกษา", "นักศึกษา", "students", "student"]);
+            const idxBudget = findCol(["งบประมาณ", "budget"]);
+            const idxUnivExp = findCol(["ค่าใช้จ่ายให้แก่มหาวิทยาลัย", "univexpense", "ค่าใช้จ่ายมหาวิทยาลัย"]);
+            const idxAirfare = findCol(["ค่าตั๋วเครื่องบิน", "airfare", "ตั๋วเครื่องบิน"]);
+            const idxVisa = findCol(["วีซ่า", "visa", "re-entry", "ค่าธรรมเนียมเข้าประเทศ"]);
+            const idxTeacherOut = findCol(["เดินทาง อาจารย์ ไปส่ง", "อาจารย์ ไปส่ง", "teacher outgoing"]);
+            const idxTeacherIn = findCol(["เดินทาง อาจารย์ ไปรับ", "อาจารย์ ไปรับ", "teacher incoming"]);
+            const idxSouvenir = findCol(["ของที่ระลึก", "วัสดุ", "souvenir", "gift"]);
+            const idxTotal = findCol(["รวมค่าใช้จ่ายทั้งสิ้น", "รวมจ่าย", "totalexpense", "รวมค่าใช้จ่าย"]);
+            const idxBalance = findCol(["คงเหลือ", "balance"]);
+
+            const result = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const r = lines[i];
+                if (r.length < headers.length || !r[idxUni]) continue;
+
+                const parseNum = (val) => {
+                    if (!val) return 0;
+                    const clean = val.replace(/["'\s,]/g, '');
+                    const num = parseFloat(clean);
+                    return isNaN(num) ? 0 : num;
+                };
+
+                const parseInteger = (val) => {
+                    if (!val) return 0;
+                    const clean = val.replace(/["'\s,]/g, '');
+                    const num = parseInt(clean, 10);
+                    return isNaN(num) ? 0 : num;
+                };
+
+                const yearStr = r[idxYear] ? r[idxYear].trim() : "2567";
+                const uniStr = r[idxUni] ? r[idxUni].trim() : "";
+                if (uniStr === "") continue;
+
+                const budgetVal = parseNum(r[idxBudget]);
+                const totalExpVal = parseNum(r[idxTotal]);
+                const balVal = parseNum(r[idxBalance]);
+
+                result.push({
+                    year: yearStr,
+                    university: uniStr,
+                    branch: r[idxBranch] ? r[idxBranch].trim() : "N/A",
+                    students: parseInteger(r[idxStudents]),
+                    budget: budgetVal,
+                    univExpense: parseNum(r[idxUnivExp]),
+                    airfareExpense: parseNum(r[idxAirfare]),
+                    visaExpense: parseNum(r[idxVisa]),
+                    teacherOutgoing: parseNum(r[idxTeacherOut]),
+                    teacherIncoming: parseNum(r[idxTeacherIn]),
+                    souvenirExpense: parseNum(r[idxSouvenir]),
+                    totalExpense: totalExpVal > 0 ? totalExpVal : (budgetVal - balVal),
+                    balance: balVal
+                });
+            }
+
+            return result;
+        }
+
+        // Helper: Currency Formatter
+        function formatCurrency(val) {
+            return parseFloat(val).toLocaleString('th-TH', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Toast Message Utility
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msgSpan = document.getElementById('toast-message');
+
+            msgSpan.textContent = message;
+
+            if (type === "success") {
+                toast.className = "fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-slate-900 text-white text-sm rounded-xl shadow-lg transform translate-y-0 opacity-100 transition duration-300 border-l-4 border-emerald-500";
+                icon.className = "fa-solid fa-circle-check text-emerald-400 text-lg";
+            } else {
+                toast.className = "fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-slate-900 text-white text-sm rounded-xl shadow-lg transform translate-y-0 opacity-100 transition duration-300 border-l-4 border-rose-500";
+                icon.className = "fa-solid fa-circle-exclamation text-rose-400 text-lg";
+            }
+
+            // Hide after 3.5 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
